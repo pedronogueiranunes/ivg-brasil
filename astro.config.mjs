@@ -11,6 +11,14 @@ import servidor from './src/integrations/servidor.mjs';
 // no build do domínio (BASE_PATH=/, publicado no Cloudflare). No staging (GitHub Pages,
 // estático) ficam de fora. Localmente, `npm run dev` abre o painel em /keystatic.
 const isDev = process.argv.includes('dev');
+
+// Build na Cloudflare (Workers Builds define WORKERS_CI): é o site do domínio.
+// Fica fora do Google até o lançamento. No lançamento, apagar a linha do PUBLIC_NOINDEX.
+if (process.env.WORKERS_CI) {
+  process.env.BASE_PATH ||= '/';
+  process.env.SITE_URL ||= 'https://ivgbrasil.org';
+  process.env.PUBLIC_NOINDEX ||= '1';
+}
 const comServidor = !isDev && process.env.BASE_PATH === '/';
 
 // Staging: https://pedronogueiranunes.github.io/ivg-brasil/
