@@ -29,7 +29,9 @@ const base = isDev ? '/' : (process.env.BASE_PATH ?? '/ivg-brasil');
 export default defineConfig({
   site,
   base,
-  trailingSlash: isDev ? 'ignore' : 'always',
+  // No domínio, 'ignore': o retorno do login do painel chega sem barra no final, e o
+  // Keystatic responde "Not found" se o endereço ganhar uma. As páginas continuam com barra.
+  trailingSlash: isDev || comServidor ? 'ignore' : 'always',
   i18n: {
     locales: ['pt', 'en', 'de'],
     defaultLocale: 'pt',
