@@ -116,7 +116,9 @@ const eventosSchema = (traduzido: boolean) => ({
 });
 
 export default config({
-  storage: { kind: 'local' },
+  // Local ao desenvolver; no site publicado, o painel entra pelo Keystatic Cloud.
+  storage: import.meta.env.DEV ? { kind: 'local' } : { kind: 'cloud' },
+  cloud: { project: 'ivg-brasil/ivg-brasil' },
   ui: { brand: { name: 'IVG Brasil' } },
   singletons: {
     home: singleton({

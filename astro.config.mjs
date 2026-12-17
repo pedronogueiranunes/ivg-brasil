@@ -4,10 +4,14 @@ import react from '@astrojs/react';
 import keystatic from '@keystatic/astro';
 import markdoc from '@astrojs/markdoc';
 import sitemap from '@astrojs/sitemap';
+import cloudflare from '@astrojs/cloudflare';
+import servidor from './src/integrations/servidor.mjs';
 
-// O painel do Keystatic precisa de servidor. No staging (GitHub Pages, estático)
-// ele fica de fora; localmente, `npm run dev` abre o painel em /keystatic.
+// O painel do Keystatic e o formulário de contato precisam de servidor. Eles só entram
+// no build do domínio (BASE_PATH=/, publicado no Cloudflare). No staging (GitHub Pages,
+// estático) ficam de fora. Localmente, `npm run dev` abre o painel em /keystatic.
 const isDev = process.argv.includes('dev');
+const comServidor = !isDev && process.env.BASE_PATH === '/';
 
 // Staging: https://pedronogueiranunes.github.io/ivg-brasil/
 // Produção (futuro): https://ivgbrasil.org, sem base.
@@ -23,10 +27,20 @@ export default defineConfig({
     defaultLocale: 'pt',
     routing: { prefixDefaultLocale: false },
   },
+  ...(comServidor
+    ? {
+        adapter: cloudflare({ imageService: 'compile' }),
+        // O site não usa sessões; isto evita que o adaptador peça um KV na Cloudflare.
+        session: { driver: 'memory' },
+        // Binário nativo usado só para gerar as imagens de compartilhamento durante o build.
+        vite: { ssr: { external: ['@resvg/resvg-js'] } },
+      }
+    : {}),
   integrations: [
     react(),
     markdoc(),
     sitemap({ i18n: { defaultLocale: 'pt', locales: { pt: 'pt-BR', en: 'en', de: 'de' } } }),
-    ...(isDev ? [keystatic()] : []),
+    ...(isDev || comServidor ? [keystatic()] : []),
+    ...(comServidor ? [servidor()] : []),
   ],
 });

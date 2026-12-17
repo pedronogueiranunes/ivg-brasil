@@ -1,0 +1,69 @@
+---
+import { getLocale, t, href } from '@/i18n/utils';
+import { assuntos, limites, type Assunto } from '@/lib/contato';
+import type { UIKey } from '@/i18n/ui';
+
+const locale = getLocale(Astro.url);
+const tr = t(locale);
+const opcoes = Object.keys(assuntos) as Assunto[];
+---
+<form class="contato" action="/api/contato/" method="post" data-ok={tr('form.ok')} data-invalido={tr('form.invalid')} data-limite={tr('form.limit')} data-erro={tr('form.error')}>
+  <h2>{tr('form.title')}</h2>
+  <p>
+    <label for="c-assunto">{tr('form.subject')}</label>
+    <select id="c-assunto" name="assunto" required>
+      {opcoes.map((o) => <option value={o}>{tr(`form.subject.${o}` as UIKey)}</option>)}
+    </select>
+  </p>
+  <p><label for="c-nome">{tr('form.name')}</label><input id="c-nome" name="nome" autocomplete="name" required minlength="2" maxlength={limites.nome} /></p>
+  <p><label for="c-email">{tr('form.email')}</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength={limites.email} /></p>
+  <p><label for="c-mensagem">{tr('form.message')}</label><textarea id="c-mensagem" name="mensagem" rows="6" required minlength="10" maxlength={limites.mensagem}></textarea></p>
+  <p class="armadilha" aria-hidden="true"><label for="c-site">Site</label><input id="c-site" name="site" tabindex="-1" autocomplete="off" /></p>
+  <p class="aceite">
+    <input id="c-consentimento" name="consentimento" type="checkbox" value="sim" required />
+    <label for="c-consentimento">{tr('form.consent')} <a href={href(locale, 'privacidade')}>{tr('footer.privacy')}</a></label>
+  </p>
+  <button type="submit">{tr('form.send')}</button>
+  <p class="resposta" role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  document.querySelector<HTMLFormElement>('form.contato')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const botao = form.querySelector('button')!;
+    const saida = form.querySelector('.resposta')!;
+    botao.disabled = true;
+    saida.textContent = '';
+    let resultado = 'erro';
+    try {
+      const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+      resultado = (await r.json()).resultado;
+    } catch {}
+    saida.textContent = form.dataset[resultado] ?? form.dataset.erro!;
+    if (resultado === 'ok') form.reset();
+    botao.disabled = false;
+  });
+</script>
+
+<style>
+  .contato { max-width: 34rem; margin-top: var(--space-12); }
+  h2 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
+  p { margin: 0 0 var(--space-4); }
+  label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+  input:not([type='checkbox']), select, textarea {
+    box-sizing: border-box; width: 100%; font: inherit; color: var(--color-ink); background: var(--color-surface);
+    border: 1px solid var(--color-ink-muted); border-radius: var(--radius); padding: var(--space-3);
+  }
+  textarea { resize: vertical; }
+  .aceite { display: flex; gap: var(--space-3); align-items: flex-start; }
+  .aceite input { width: 1.25rem; height: 1.25rem; flex: none; margin: 0.15rem 0 0; }
+  .aceite label { font-weight: 400; margin: 0; }
+  .armadilha { position: absolute; left: -9999px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: var(--radius);
+    padding: var(--space-3) var(--space-6); background: var(--color-accent); color: var(--color-accent-ink);
+  }
+  button:disabled { opacity: .6; cursor: progress; }
+  .resposta { margin-top: var(--space-4); font-weight: 600; }
+</style>

@@ -2,8 +2,21 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ivg-brasil",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Código de servidor gerado pelo Astro (painel e formulário). O resto do site é estático.
+  "main": "./dist/_worker.js/index.js",
   "assets": {
+    "binding": "ASSETS",
     "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    // Sem isto, o navegador recebe a página 404 antes de o código de servidor rodar.
+    "run_worker_first": ["/keystatic", "/keystatic/*", "/api/*"],
+  },
+  // Limite de envios do formulário por endereço IP.
+  "ratelimits": [
+    { "name": "LIMITE_CONTATO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+  ],
+  // Mantém as variáveis criadas no painel da Cloudflare a cada publicação.
+  "keep_vars": true,
+  "observability": { "enabled": true },
 }

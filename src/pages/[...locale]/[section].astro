@@ -6,6 +6,7 @@ import Base from '@/layouts/Base.astro';
 import Faq from '@/components/Faq.astro';
 import CongressTimeline from '@/components/CongressTimeline.astro';
 import LangNotice from '@/components/LangNotice.astro';
+import ContactForm from '@/components/ContactForm.astro';
 import { render } from 'astro:content';
 import { sections } from '@/i18n/nav';
 import { locales, defaultLocale } from '@/i18n/ui';
@@ -28,6 +29,8 @@ const found = await getLocalized('paginas', slug, locale);
 const page = found?.entry;
 const { Content } = page ? await render(page) : { Content: null };
 const faq = page?.data.faq ?? [];
+// O formulário precisa de servidor, que só existe no domínio (ver astro.config.mjs).
+const temFormulario = slug === 'contato' && import.meta.env.BASE_URL === '/';
 ---
 {page ? (
   <Base
@@ -46,6 +49,8 @@ const faq = page?.data.faq ?? [];
       <div class="prose">{Content && <Content />}</div>
       {(slug === 'sobre' || slug === 'rio2030') && <CongressTimeline locale={locale} />}
       {slug === 'pesquisa' && <p class="mais" lang={found?.fallback ? locale : undefined}><a href={href(locale, 'pesquisa/cursos')}>{tr('cursos.link')}</a></p>}
+      {slug === 'contato' && !temFormulario && <p class="mais">{tr('form.unavailable')}</p>}
+      {temFormulario && <div lang={found?.fallback ? locale : undefined}><ContactForm /></div>}
       <Faq items={faq} locale={found?.fallback ? defaultLocale : locale} />
       </div>
     </article>
