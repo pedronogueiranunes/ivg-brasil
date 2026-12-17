@@ -5,6 +5,7 @@ export default function servidor() {
     hooks: {
       'astro:config:setup': ({ injectRoute }) => {
         injectRoute({ pattern: '/api/contato', entrypoint: './src/server/contato.ts', prerender: false });
+        injectRoute({ pattern: '/api/formulario', entrypoint: './src/server/formularios.ts', prerender: false });
       },
     },
   };

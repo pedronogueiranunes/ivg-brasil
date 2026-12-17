@@ -1,0 +1,102 @@
+---
+// Pré-cadastro de filiação e lista de interesse do Rio 2030. Envia para /api/formulario/ (server/formularios.ts).
+import { getLocale, t, href } from '@/i18n/utils';
+import { atuacoes, perfis, idiomas, limites, type Tipo } from '@/lib/formularios';
+import type { UIKey } from '@/i18n/ui';
+
+interface Props { tipo: Tipo }
+const { tipo } = Astro.props;
+const locale = getLocale(Astro.url);
+const tr = t(locale);
+const id = `f-${tipo}`;
+---
+<form class="signup" id={id} action="/api/formulario/" method="post" data-evento={tipo} data-ok={tr(`signup.${tipo}.ok` as UIKey)} data-invalido={tr('form.invalid')} data-limite={tr('form.limit')} data-erro={tr('form.error')}>
+  <h2>{tr(`signup.${tipo}.title` as UIKey)}</h2>
+  <p class="lead">{tr(`signup.${tipo}.lead` as UIKey)}</p>
+  <input type="hidden" name="tipo" value={tipo} />
+  <p><label for={`${id}-nome`}>{tr('signup.name')}</label><input id={`${id}-nome`} name="nome" autocomplete="name" required minlength="2" maxlength={limites.nome} /></p>
+  <p><label for={`${id}-email`}>{tr('signup.email')}</label><input id={`${id}-email`} name="email" type="email" autocomplete="email" required maxlength={limites.email} /></p>
+  {tipo === 'filiacao' ? (
+    <>
+      <p><label for={`${id}-instituicao`}>{tr('signup.institution')}</label><input id={`${id}-instituicao`} name="instituicao" autocomplete="organization" required minlength="2" maxlength={limites.instituicao} /></p>
+      <p>
+        <label for={`${id}-atuacao`}>{tr('signup.role')}</label>
+        <select id={`${id}-atuacao`} name="atuacao" required>
+          {(Object.keys(atuacoes) as (keyof typeof atuacoes)[]).map((o) => <option value={o}>{tr(`signup.role.${o}` as UIKey)}</option>)}
+        </select>
+      </p>
+      <p><label for={`${id}-lattes`}>{tr('signup.lattes')}</label><input id={`${id}-lattes`} name="lattes" maxlength={limites.lattes} inputmode="url" /></p>
+      <p><label for={`${id}-apresentacao`}>{tr('signup.about')}</label><textarea id={`${id}-apresentacao`} name="apresentacao" rows="5" required minlength="10" maxlength={limites.apresentacao}></textarea></p>
+    </>
+  ) : (
+    <>
+      <p><label for={`${id}-pais`}>{tr('signup.country')}</label><input id={`${id}-pais`} name="pais" autocomplete="country-name" required minlength="2" maxlength={limites.pais} /></p>
+      <p>
+        <label for={`${id}-perfil`}>{tr('signup.profile')}</label>
+        <select id={`${id}-perfil`} name="perfil" required>
+          {(Object.keys(perfis) as (keyof typeof perfis)[]).map((o) => <option value={o}>{tr(`signup.profile.${o}` as UIKey)}</option>)}
+        </select>
+      </p>
+      <p>
+        <label for={`${id}-idioma`}>{tr('signup.lang')}</label>
+        <select id={`${id}-idioma`} name="idioma" required>
+          {(Object.keys(idiomas) as (keyof typeof idiomas)[]).map((o) => <option value={o} selected={o === locale}>{idiomas[o]}</option>)}
+        </select>
+      </p>
+    </>
+  )}
+  <p class="armadilha" aria-hidden="true"><label for={`${id}-site`}>Site</label><input id={`${id}-site`} name="site" tabindex="-1" autocomplete="off" /></p>
+  <p class="aceite">
+    <input id={`${id}-consentimento`} name="consentimento" type="checkbox" value="sim" required />
+    <label for={`${id}-consentimento`}>{tr(`signup.${tipo}.consent` as UIKey)} <a href={href(locale, 'privacidade')}>{tr('footer.privacy')}</a></label>
+  </p>
+  <button type="submit">{tr(`signup.${tipo}.send` as UIKey)}</button>
+  <p class="resposta" role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form.signup').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const botao = form.querySelector('button')!;
+      const saida = form.querySelector('.resposta')!;
+      botao.disabled = true;
+      saida.textContent = '';
+      let resultado = 'erro';
+      try {
+        const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+        resultado = (await r.json()).resultado;
+      } catch {}
+      saida.textContent = form.dataset[resultado] ?? form.dataset.erro!;
+      if (resultado === 'ok') {
+        form.reset();
+        // Conversão para o Cloudflare Web Analytics (ignorado se o script não carregou).
+        (window as unknown as { zaraz?: { track(n: string): void } }).zaraz?.track?.(`conversao-${form.dataset.evento}`);
+      }
+      botao.disabled = false;
+    });
+  });
+</script>
+
+<style>
+  .signup { max-width: 34rem; margin-top: var(--space-12); }
+  h2 { font-size: var(--text-xl); margin: 0 0 var(--space-2); }
+  .lead { color: var(--color-ink-muted); }
+  p { margin: 0 0 var(--space-4); }
+  label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+  input:not([type='checkbox']):not([type='hidden']), select, textarea {
+    box-sizing: border-box; width: 100%; font: inherit; color: var(--color-ink); background: var(--color-surface);
+    border: 1px solid var(--color-ink-muted); border-radius: var(--radius); padding: var(--space-3);
+  }
+  textarea { resize: vertical; }
+  .aceite { display: flex; gap: var(--space-3); align-items: flex-start; }
+  .aceite input { width: 1.25rem; height: 1.25rem; flex: none; margin: 0.15rem 0 0; }
+  .aceite label { font-weight: 400; margin: 0; }
+  .armadilha { position: absolute; left: -9999px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: var(--radius);
+    padding: var(--space-3) var(--space-6); background: var(--color-accent); color: var(--color-accent-ink);
+  }
+  button:disabled { opacity: .6; cursor: progress; }
+  .resposta { margin-top: var(--space-4); font-weight: 600; }
+</style>
